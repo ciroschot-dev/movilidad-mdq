@@ -128,7 +128,7 @@ public class SecurityConfig
                 // 4. Reglas de Autorización: Define qué rutas son públicas y cuáles privadas.
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
-                                "/usuarios/login", "/usuarios/registro", "/oauth2/**", 
+                                "/usuarios/login", "/usuarios/registro", "/usuarios/recuperar", "/usuarios/restablecer", "/oauth2/**", 
                                 "/error", "/swagger-ui/**", "/api-docs/**"
                         ).permitAll() // RUTAS PÚBLICAS
                         .requestMatchers("/admin/**").hasAuthority("ROLE_ADMIN") // SOLO ADMINISTRADORES

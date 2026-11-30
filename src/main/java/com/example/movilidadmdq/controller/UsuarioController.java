@@ -4,6 +4,8 @@ import com.example.movilidadmdq.dto.ViajeFrecuenteResponse;
 import com.example.movilidadmdq.dto.ActualizarUsuarioRequest;
 import com.example.movilidadmdq.dto.AuthResponse;
 import com.example.movilidadmdq.dto.LoginRequest;
+import com.example.movilidadmdq.dto.RecuperarRequest;
+import com.example.movilidadmdq.dto.RestablecerRequest;
 import com.example.movilidadmdq.dto.RegistroRequest;
 import com.example.movilidadmdq.dto.UsuarioResponse;
 import com.example.movilidadmdq.dto.ViajeHistorialResponse;
@@ -80,6 +82,30 @@ public class UsuarioController
         // (400) y los duplicados tiran RecursoDuplicadoException (409). Ambos
         // los traduce el GlobalExceptionHandler.
         return ResponseEntity.ok(usuarioService.registrar(request));
+    }
+
+    @Operation(summary = "Pedir recuperar la contraseña", description = "Si el email tiene cuenta, le manda un enlace que vence en 30 minutos")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Siempre la misma respuesta, tenga cuenta o no"),
+            @ApiResponse(responseCode = "400", description = "Email vacío o inválido")
+    })
+    @PostMapping("/recuperar")
+    public ResponseEntity<Void> pedirRecuperacion(@Valid @RequestBody RecuperarRequest request)
+    {
+        usuarioService.pedirRecuperacion(request.email());
+        return ResponseEntity.ok().build();
+    }
+
+    @Operation(summary = "Elegir una contraseña nueva", description = "Con el código del enlace del mail, cambia la contraseña")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Contraseña cambiada"),
+            @ApiResponse(responseCode = "400", description = "Contraseña inválida, o enlace inexistente, usado o vencido")
+    })
+    @PostMapping("/restablecer")
+    public ResponseEntity<Void> restablecer(@Valid @RequestBody RestablecerRequest request)
+    {
+        usuarioService.restablecer(request.token(), request.password());
+        return ResponseEntity.ok().build();
     }
 
     @Operation(summary = "Obtener usuario actual", description = "Devuelve los datos del usuario autenticado")

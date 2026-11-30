@@ -21,6 +21,9 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long>
     /** Busca por email. Lo usa el registro para no permitir emails repetidos. */
     Optional<Usuario> findByEmail(String email);
 
+    /** Busca por el código del enlace de recuperación (RF30). */
+    Optional<Usuario> findByResetToken(String resetToken);
+
     /**
      * Indica si ya existe algún usuario con ese rol.
      * <p>
