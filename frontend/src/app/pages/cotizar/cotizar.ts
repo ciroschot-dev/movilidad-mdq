@@ -226,23 +226,18 @@ export class Cotizar {
     }
   }
 
-  // Lee el viaje del link compartido (?viaje=…, RF31). El link lo puede tocar cualquiera, así que se revisa
+  // Lee el viaje del link compartido (?de=…&a=…, RF31). El link lo puede tocar cualquiera, así que se revisa
   // que traiga las dos direcciones completas; si viene roto, se ignora y la pantalla abre vacía
   private viajeCompartido(): ViajeARepetir | undefined {
-    const texto = this.route.snapshot.queryParamMap.get('viaje');
-    if (!texto) {
+    const params = this.route.snapshot.queryParamMap;
+    if (!params.has('de') && !params.has('a')) {
       return undefined;
     }
-    // Se saca el ?viaje= de la dirección: si el usuario recarga, no vuelve a cotizar lo mismo
+    // Se saca el viaje de la dirección: si el usuario recarga, no vuelve a cotizar lo mismo
     this.router.navigate([], { replaceUrl: true });
-    try {
-      const { origen, destino } = JSON.parse(texto);
-      const completo = (l: Lugar) =>
-        typeof l?.placeId === 'string' && Number.isFinite(l.lat) && Number.isFinite(l.lng);
-      return completo(origen) && completo(destino) ? { origen, destino } : undefined;
-    } catch {
-      return undefined;
-    }
+    const origen = desdeLink(params.get('de'));
+    const destino = desdeLink(params.get('a'));
+    return origen && destino ? { origen, destino } : undefined;
   }
 
   // Abre WhatsApp con un mensaje y el link que cotiza este mismo viaje (RF31). wa.me deja elegir el contacto
@@ -252,8 +247,8 @@ export class Cotizar {
     if (!origen || !destino) {
       return;
     }
-    const link = `${location.origin}/cotizar?viaje=${encodeURIComponent(JSON.stringify({ origen, destino }))}`;
-    const mensaje = `Mirá cuánto sale ir de ${origen.nombre} a ${destino.nombre} en MovilidadMDQ: ${link}`;
+    const link = `${location.origin}/cotizar?de=${paraLink(origen)}&a=${paraLink(destino)}`;
+    const mensaje = `Mirá cuánto sale ir de ${origen.nombre} a ${destino.nombre} en MovilidadMDQ:\n${link}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(mensaje)}`, '_blank');
   }
 
@@ -355,4 +350,23 @@ export class Cotizar {
       this.ruta.set(null);
     }
   }
+}
+
+// Un lugar en el link compartido (RF31), lo más corto posible: "lat,lng,placeId,nombre". Se deja afuera la
+// dirección completa (se usa el nombre) y las coordenadas van con 5 decimales, que es alrededor de 1 metro
+// Las comas de separación quedan a la vista y los espacios van como "+", así el link no se llena de %2C y %20
+function paraLink({ lat, lng, placeId, nombre }: Lugar) {
+  return [lat.toFixed(5), lng.toFixed(5), placeId, nombre]
+    .map((parte) => encodeURIComponent(parte).replace(/%20/g, '+'))
+    .join(',');
+}
+
+// Lo inverso: devuelve null si falta algo o las coordenadas no son números. El nombre va último porque
+// puede tener comas ("Av. Colón 1234, Local 2"), así que se junta todo lo que queda
+function desdeLink(texto: string | null): Lugar | null {
+  const [lat, lng, placeId, ...nombre] = (texto ?? '').split(',');
+  const lugar = { lat: Number(lat), lng: Number(lng), placeId, nombre: nombre.join(','), direccion: nombre.join(',') };
+  return lat && lng && Number.isFinite(lugar.lat) && Number.isFinite(lugar.lng) && placeId && lugar.nombre
+    ? lugar
+    : null;
 }
