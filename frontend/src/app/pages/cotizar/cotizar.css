@@ -110,6 +110,25 @@
   cursor: default;
 }
 
+/* RF31: va pegado abajo de las tarjetas, a lo ancho, con el logo de WhatsApp */
+.compartir {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  margin: -0.75rem 0 1.5rem;
+}
+
+/* El logo se pinta con el color del texto (máscara), así queda bien en el tema claro y en el oscuro */
+.compartir::before {
+  content: '';
+  width: 20px;
+  height: 20px;
+  background-color: currentColor;
+  mask: url('/whatsapp.svg') center / contain no-repeat;
+}
+
 /* Las tarjetas una al lado de la otra; en el celular, si no entran, bajan solas una abajo de la otra */
 .opciones {
   display: grid;

@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Mapa } from '../../components/mapa/mapa';
 import { DireccionFavorita, Lugar } from '../../models/lugar';
 import { CalculoViaje, OpcionTransporte, ViajeARepetir } from '../../models/viaje';
@@ -24,6 +24,7 @@ export class Cotizar {
   private readonly lugares = inject(LugarService);
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   // Lo que devolvió el back: una tarjeta por opción (RF09)
   protected readonly opciones = signal<OpcionTransporte[]>([]);
@@ -65,10 +66,11 @@ export class Cotizar {
       error: () => {},
     });
 
-    // Si se llegó desde "Repetir" en el historial (RF16), vienen las dos direcciones: se cotiza ese viaje
-    // y no se pide la ubicación, que pisaría el origen del viaje que se quiere repetir
-    const repetir = this.router.currentNavigation()?.extras.state?.['repetir'] as
-      ViajeARepetir | undefined;
+    // Si se llegó desde "Repetir" en el historial (RF16) o desde un link compartido por WhatsApp (RF31),
+    // vienen las dos direcciones: se cotiza ese viaje y no se pide la ubicación, que pisaría el origen
+    const repetir =
+      (this.router.currentNavigation()?.extras.state?.['repetir'] as ViajeARepetir | undefined) ??
+      this.viajeCompartido();
     if (repetir) {
       this.repetir(repetir);
       return;
@@ -222,6 +224,37 @@ export class Cotizar {
       // Un navegador que bloquea la ubicación puede fallar en el acto: se destraba el botón
       this.ubicando.set(false);
     }
+  }
+
+  // Lee el viaje del link compartido (?viaje=…, RF31). El link lo puede tocar cualquiera, así que se revisa
+  // que traiga las dos direcciones completas; si viene roto, se ignora y la pantalla abre vacía
+  private viajeCompartido(): ViajeARepetir | undefined {
+    const texto = this.route.snapshot.queryParamMap.get('viaje');
+    if (!texto) {
+      return undefined;
+    }
+    // Se saca el ?viaje= de la dirección: si el usuario recarga, no vuelve a cotizar lo mismo
+    this.router.navigate([], { replaceUrl: true });
+    try {
+      const { origen, destino } = JSON.parse(texto);
+      const completo = (l: Lugar) =>
+        typeof l?.placeId === 'string' && Number.isFinite(l.lat) && Number.isFinite(l.lng);
+      return completo(origen) && completo(destino) ? { origen, destino } : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  // Abre WhatsApp con un mensaje y el link que cotiza este mismo viaje (RF31). wa.me deja elegir el contacto
+  protected compartir() {
+    const origen = this.origen();
+    const destino = this.destino();
+    if (!origen || !destino) {
+      return;
+    }
+    const link = `${location.origin}/cotizar?viaje=${encodeURIComponent(JSON.stringify({ origen, destino }))}`;
+    const mensaje = `Mirá cuánto sale ir de ${origen.nombre} a ${destino.nombre} en MovilidadMDQ: ${link}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(mensaje)}`, '_blank');
   }
 
   // Carga las dos direcciones del viaje a repetir como si se hubieran elegido de la lista y cotiza (RF16)

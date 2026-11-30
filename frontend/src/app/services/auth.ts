@@ -10,6 +10,8 @@ import { Usuario } from '../models/usuario';
 const CLAVE_TOKEN = 'token';
 // Y donde queda guardado el rol (USER o ADMIN), así no se pierde al recargar
 const CLAVE_ROL = 'rol';
+// Adónde quería ir alguien sin sesión (ej. un link compartido, RF31): lo anota el guard y se usa al entrar
+export const VOLVER_A = 'volverA';
 
 @Service()
 export class AuthService {
@@ -65,6 +67,14 @@ export class AuthService {
 
   // Borra el token y manda a la pantalla de login.
   // vencida = true cuando la saca el interceptor, no cuando el usuario toca "Cerrar sesión"
+  // Devuelve (y borra) adónde volver después de entrar. Solo acepta rutas de esta app ("/algo", no "//otro.sitio"),
+  // así nadie arma un link que te mande a otra página después del login
+  consumirVolverA(): string {
+    const destino = sessionStorage.getItem(VOLVER_A);
+    sessionStorage.removeItem(VOLVER_A);
+    return destino?.startsWith('/') && !destino.startsWith('//') ? destino : '/cotizar';
+  }
+
   cerrarSesion(vencida = false) {
     localStorage.removeItem(CLAVE_TOKEN);
     localStorage.removeItem(CLAVE_ROL);

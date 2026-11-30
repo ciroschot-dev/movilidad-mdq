@@ -41,7 +41,7 @@ export class Login {
       // Salió bien: guarda el token y entra
       next: (sesion) => {
         this.auth.guardarSesion(sesion);
-        this.router.navigate(['/cotizar']);
+        this.router.navigateByUrl(this.auth.consumirVolverA());
       },
       // Salió mal: muestra el motivo que manda el back (ej.: "Usuario o contraseña incorrectos").
       // Si el back no respondió, no hay motivo y queda el aviso genérico.
