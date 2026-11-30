@@ -51,6 +51,12 @@
   text-align: center;
 }
 
+/* Mismo cartel, pero para lo que salió bien (mail pedido, contraseña cambiada) */
+.aviso.ok {
+  border-color: var(--color-primario);
+  color: var(--color-primario);
+}
+
 .boton {
   margin-top: 0.5rem;
   padding: 0.75rem;

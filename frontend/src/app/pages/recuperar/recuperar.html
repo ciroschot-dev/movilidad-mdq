@@ -1,0 +1,27 @@
+<!-- Pantalla para pedir el mail de recuperación (RF30) -->
+<section class="login">
+  <h1 class="titulo">Recuperar la contraseña</h1>
+
+  @if (enviado()) {
+    <!-- Mismo aviso tenga cuenta o no: así nadie averigua qué mails están registrados -->
+    <p class="aviso ok">Si el correo tiene cuenta, te llegó un enlace para elegir una contraseña nueva. Mirá también en spam.</p>
+  } @else {
+    <form class="formulario" [formGroup]="form" (ngSubmit)="pedir()">
+      <label class="campo">
+        Email de tu cuenta
+        <input type="email" autocomplete="email" formControlName="email" />
+      </label>
+      @if (mostrarError()) {
+        <p class="error">Escribí un email válido.</p>
+      }
+
+      @if (error()) {
+        <p class="error">{{ error() }}</p>
+      }
+
+      <button class="boton" type="submit" [disabled]="form.invalid || cargando()">MANDAR ENLACE</button>
+    </form>
+  }
+
+  <p class="pie"><a routerLink="/login">Volver a iniciar sesión</a></p>
+</section>
