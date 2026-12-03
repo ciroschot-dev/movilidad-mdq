@@ -42,6 +42,16 @@ export class AuthService {
     return this.http.post<Sesion>(`${this.url}/registro`, datos);
   }
 
+  // Pide el mail para recuperar la contraseña (RF30). El back contesta lo mismo tenga cuenta o no
+  recuperar(email: string) {
+    return this.http.post<void>(`${this.url}/recuperar`, { email });
+  }
+
+  // Cambia la contraseña con el código del enlace que llegó por mail (RF30)
+  restablecer(token: string, password: string) {
+    return this.http.post<void>(`${this.url}/restablecer`, { token, password });
+  }
+
   // La dirección del back que arranca el login con Google (RF03). Se abre en la misma pestaña: Google pide
   // la cuenta y, si autoriza, el back vuelve a /oauth2/redirect con el token en la URL
   urlGoogle = `${environment.backendUrl}/oauth2/authorization/google`;

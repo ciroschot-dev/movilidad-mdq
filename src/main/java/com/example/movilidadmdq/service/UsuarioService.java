@@ -6,6 +6,7 @@ import com.example.movilidadmdq.dto.AuthResponse;
 import com.example.movilidadmdq.dto.RegistroRequest;
 import com.example.movilidadmdq.dto.UsuarioResponse;
 import com.example.movilidadmdq.enums.Role;
+import com.example.movilidadmdq.exception.EnlaceInvalidoException;
 import com.example.movilidadmdq.exception.OperacionNoPermitidaException;
 import com.example.movilidadmdq.exception.RecursoDuplicadoException;
 import com.example.movilidadmdq.exception.RecursoNoEncontradoException;
@@ -13,10 +14,14 @@ import com.example.movilidadmdq.model.Usuario;
 import com.example.movilidadmdq.repository.UsuarioRepository;
 import com.example.movilidadmdq.security.JwtService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+import java.util.UUID;
 
 /**
  * Maneja todo lo que tiene que ver con la cuenta del usuario.
@@ -34,6 +39,11 @@ public class UsuarioService
     private final AuthenticationManager authenticationManager;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final MailService mailService;
+
+    // Adónde apunta el enlace del mail: la pantalla del front que pide la contraseña nueva.
+    @Value("${app.frontend-url:http://localhost:4200}")
+    private String frontendUrl;
 
     public AuthResponse login(LoginRequest request)
     {
@@ -68,6 +78,54 @@ public class UsuarioService
         usuario.setRole(Role.USER);
 
         return toAuthResponse(usuarioRepository.save(usuario));
+    }
+
+    /**
+     * Manda por mail un enlace para elegir una contraseña nueva (RF30).
+     * <p>
+     * Nunca falla ni avisa si el correo no tiene cuenta: el controller contesta
+     * siempre lo mismo, así nadie puede averiguar qué mails están registrados.
+     */
+    public void pedirRecuperacion(String email)
+    {
+        usuarioRepository.findByEmail(email).ifPresent(usuario ->
+        {
+            // Freno: si ya mandamos un enlace hace menos de un minuto, no mandamos otro.
+            // Sin esto, cualquiera puede llenarle la casilla a otro y gastar el cupo diario de Gmail.
+            LocalDateTime ahora = LocalDateTime.now();
+            if (usuario.getResetVence() != null && usuario.getResetVence().isAfter(ahora.plusMinutes(29)))
+            {
+                return;
+            }
+
+            String token = UUID.randomUUID().toString();
+            usuario.setResetToken(token);
+            usuario.setResetVence(ahora.plusMinutes(30));
+            usuarioRepository.save(usuario);
+
+            mailService.enviar(usuario.getEmail(), "Elegí una contraseña nueva en MovilidadMDQ",
+                    "Hola " + usuario.getUsername() + ":\n\n"
+                    + "Para elegir una contraseña nueva, entrá a este enlace (vence en 30 minutos):\n"
+                    + frontendUrl + "/restablecer?token=" + token + "\n\n"
+                    + "Si no lo pediste, ignorá este mail: tu contraseña sigue igual.");
+        });
+    }
+
+    /**
+     * Cambia la contraseña con el código del enlace. El código sirve una sola
+     * vez: se borra al usarlo.
+     */
+    // shortcut: el código se guarda tal cual (sin hashear); alcanza porque vence a los 30 min y sirve una vez. Hashearlo si la app guarda datos sensibles.
+    public void restablecer(String token, String password)
+    {
+        Usuario usuario = usuarioRepository.findByResetToken(token)
+                .filter(u -> u.getResetVence() != null && u.getResetVence().isAfter(LocalDateTime.now()))
+                .orElseThrow(() -> new EnlaceInvalidoException("El enlace no es válido o ya venció. Pedí uno nuevo."));
+
+        usuario.setPassword(passwordEncoder.encode(password));
+        usuario.setResetToken(null);
+        usuario.setResetVence(null);
+        usuarioRepository.save(usuario);
     }
 
     public UsuarioResponse toResponse(Usuario usuario)

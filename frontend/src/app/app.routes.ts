@@ -7,7 +7,9 @@ import { Historial } from './pages/historial/historial';
 import { Login } from './pages/login/login';
 import { Oauth2Redirect } from './pages/oauth2-redirect/oauth2-redirect';
 import { Perfil } from './pages/perfil/perfil';
+import { Recuperar } from './pages/recuperar/recuperar';
 import { Registro } from './pages/registro/registro';
+import { Restablecer } from './pages/restablecer/restablecer';
 
 // Tabla de rutas: cada URL muestra una pantalla
 export const routes: Routes = [
@@ -15,6 +17,9 @@ export const routes: Routes = [
   { path: '', redirectTo: 'cotizar', pathMatch: 'full' },
   { path: 'login', component: Login, canActivate: [soloInvitados] },
   { path: 'registro', component: Registro, canActivate: [soloInvitados] },
+  // Recuperar la contraseña por mail (RF30): pedir el enlace y la pantalla a la que lleva
+  { path: 'recuperar', component: Recuperar, canActivate: [soloInvitados] },
+  { path: 'restablecer', component: Restablecer, canActivate: [soloInvitados] },
   // Adonde vuelve el back después de entrar con Google (RF03), con el token en la URL
   { path: 'oauth2/redirect', component: Oauth2Redirect },
   { path: 'cotizar', component: Cotizar, canActivate: [soloLogueados] },

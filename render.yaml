@@ -33,6 +33,12 @@ services:
         value: "https://movilidad-mdq.vercel.app,http://localhost:4200"
       - key: APP_OAUTH2_REDIRECT_URI
         value: "https://movilidad-mdq.vercel.app/oauth2/redirect"
+      - key: APP_FRONTEND_URL
+        value: "https://movilidad-mdq.vercel.app"
+      - key: MAIL_WEBHOOK_URL
+        sync: false
+      - key: MAIL_WEBHOOK_SECRET
+        sync: false
       - key: APP_ADMIN_USERNAME
         value: "admin"
       - key: APP_ADMIN_PASSWORD

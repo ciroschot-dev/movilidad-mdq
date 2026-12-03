@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth';
 
 // Pantalla para entrar con usuario y contraseña: si sale bien, va a cotizar
@@ -15,6 +15,9 @@ export class Login {
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder);
+
+  // true si viene de cambiar la contraseña con el enlace del mail (RF30): muestra el aviso
+  protected readonly cambiada = inject(ActivatedRoute).snapshot.queryParamMap.has('cambiada');
 
   // Aviso que se muestra si el back rechazó el login
   protected readonly error = signal('');

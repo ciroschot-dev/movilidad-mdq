@@ -7,6 +7,11 @@
     <p class="aviso">Tu sesión venció. Iniciá sesión otra vez.</p>
   }
 
+  <!-- Viene de elegir una contraseña nueva con el enlace del mail (RF30) -->
+  @if (cambiada) {
+    <p class="aviso ok">Listo, tu contraseña cambió. Entrá con la nueva.</p>
+  }
+
   <!-- [formGroup] conecta este form con el del TS; al apretar ENTRAR llama a entrar() -->
   <form class="formulario" [formGroup]="loginForm" (ngSubmit)="entrar()">
     <label class="campo">
@@ -34,6 +39,8 @@
     <!-- Bloqueado si falta completar algo o mientras espera la respuesta del back -->
     <button class="boton" type="submit" [disabled]="loginForm.invalid || cargando()">ENTRAR</button>
   </form>
+
+  <p class="pie"><a routerLink="/recuperar">¿Olvidaste tu contraseña?</a></p>
 
   <!-- Entrar con Google (RF03): es un link al back, que manda a Google y después vuelve a la app -->
   <p class="separador">o</p>

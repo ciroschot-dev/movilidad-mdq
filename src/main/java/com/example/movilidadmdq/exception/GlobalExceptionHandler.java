@@ -79,6 +79,13 @@ public class GlobalExceptionHandler
         return construir(HttpStatus.BAD_REQUEST, "El cuerpo de la petición no es un JSON válido", req, null);
     }
 
+    /** Enlace de recuperación inexistente, usado o vencido → 400 Bad Request. */
+    @ExceptionHandler(EnlaceInvalidoException.class)
+    public ResponseEntity<ApiError> manejarEnlaceInvalido(EnlaceInvalidoException ex, HttpServletRequest req)
+    {
+        return construir(HttpStatus.BAD_REQUEST, ex.getMessage(), req, null);
+    }
+
     /** Falta configuración de tarifas en la base → 503 Service Unavailable. */
     @ExceptionHandler(TarifaIncompletaException.class)
     public ResponseEntity<ApiError> manejarTarifaIncompleta(TarifaIncompletaException ex, HttpServletRequest req)
