@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
 import { environment } from '../../environments/environment';
 import { PerfilForm, Usuario } from '../models/usuario';
-import { ViajeFrecuente, ViajeHistorial } from '../models/viaje';
+import { Ahorro, ViajeFrecuente, ViajeHistorial } from '../models/viaje';
 
 // Pedidos sobre las cuentas de usuario: el perfil propio, su historial y, para el admin, buscar y eliminar
 @Service()
@@ -34,6 +34,11 @@ export class UsuarioService {
   // sin cuerpo y llega null
   viajeFrecuente(id: number) {
     return this.http.get<ViajeFrecuente | null>(`${this.url}/${id}/viaje-frecuente`);
+  }
+
+  // GET /usuarios/:id/ahorro → cuánto ahorró eligiendo opciones más baratas, en total y por mes (RF32)
+  ahorro(id: number) {
+    return this.http.get<Ahorro>(`${this.url}/${id}/ahorro`);
   }
 
   // GET /usuarios/buscar?query=… → el usuario con ese nombre o email (si no existe, el back da 404)
