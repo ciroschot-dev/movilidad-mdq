@@ -42,7 +42,7 @@ export class Registro {
       // Salió bien: el back ya devuelve el token, así que queda logueado sin pasar por el login
       next: (sesion) => {
         this.auth.guardarSesion(sesion);
-        this.router.navigate(['/cotizar']);
+        this.router.navigateByUrl(this.auth.consumirVolverA());
       },
       // Salió mal: muestra el motivo que manda el back (ej.: "Ese email ya está registrado") y libera el botón.
       // Si el back no respondió, no hay motivo y queda el aviso genérico.

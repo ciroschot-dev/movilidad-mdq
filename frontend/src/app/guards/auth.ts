@@ -1,12 +1,17 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { AuthService } from '../services/auth';
+import { AuthService, VOLVER_A } from '../services/auth';
 
-// Para las pantallas de adentro (cotizar, perfil…): sin sesión, te manda al login
-export const soloLogueados: CanActivateFn = () => {
+// Para las pantallas de adentro (cotizar, perfil…): sin sesión, te manda al login.
+// Antes anota adónde quería ir (ej. un link compartido por WhatsApp, RF31) para volver ahí al entrar
+export const soloLogueados: CanActivateFn = (_ruta, estado) => {
   const auth = inject(AuthService);
   const router = inject(Router);
-  return auth.estaLogueado() ? true : router.createUrlTree(['/login']);
+  if (auth.estaLogueado()) {
+    return true;
+  }
+  sessionStorage.setItem(VOLVER_A, estado.url);
+  return router.createUrlTree(['/login']);
 };
 
 // Para login y registro: si ya tenés sesión guardada, entrás directo a cotizar
