@@ -62,6 +62,13 @@ export interface DestinoPopular {
   cantidad: number;
 }
 
+// Los datos de los gráficos de Estadísticas (igual a EstadisticasResponse, RF33). Los dos son del último mes:
+// el back manda todos los días (con 0 los que no tuvieron búsquedas) y siempre las tres opciones
+export interface Estadisticas {
+  busquedasPorDia: { dia: string; cantidad: number }[]; // dia viene sin hora: "2026-11-28"
+  eleccionesPorOpcion: { tipo: OpcionTransporte['tipo']; cantidad: number }[];
+}
+
 // Lo que se completa en el filtro del ranking (RF25): las dos fechas. Son opcionales
 export interface FiltroDestinos {
   desde: string; // llegan como aaaa-mm-dd desde el input de fecha
