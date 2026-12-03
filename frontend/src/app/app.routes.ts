@@ -23,6 +23,12 @@ export const routes: Routes = [
   { path: 'perfil', component: Perfil, canActivate: [soloLogueados] },
   // Solo para el role ADMIN: a cualquier otro el guard lo manda a cotizar
   { path: 'admin', component: Admin, canActivate: [soloAdmin] },
+  // Se carga recién al entrar (loadComponent): trae Chart.js, que pesa y solo lo usa el admin
+  {
+    path: 'estadisticas',
+    loadComponent: () => import('./pages/estadisticas/estadisticas').then((m) => m.Estadisticas),
+    canActivate: [soloAdmin],
+  },
   // Cualquier URL que no existe vuelve a cotizar. Va última porque atrapa todo
   { path: '**', redirectTo: 'cotizar' },
 ];

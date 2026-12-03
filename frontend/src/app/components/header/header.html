@@ -9,9 +9,10 @@
       <a routerLink="/cotizar" routerLinkActive="activo">Cotizar</a>
       <a routerLink="/historial" routerLinkActive="activo">Historial</a>
       <a routerLink="/favoritos" routerLinkActive="activo">Favoritos</a>
-      <!-- La cuarta pestaña solo aparece si el back dijo que sos ADMIN -->
+      <!-- Las pestañas del admin solo aparecen si el back dijo que sos ADMIN (RF33: un USER no ve Estadísticas) -->
       @if (auth.esAdmin()) {
         <a routerLink="/admin" routerLinkActive="activo">Admin</a>
+        <a routerLink="/estadisticas" routerLinkActive="activo">Estadísticas</a>
       }
     </nav>
   }
