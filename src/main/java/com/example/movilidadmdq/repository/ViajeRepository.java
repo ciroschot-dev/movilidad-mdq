@@ -1,6 +1,8 @@
 package com.example.movilidadmdq.repository;
 
+import com.example.movilidadmdq.dto.BusquedasPorDiaResponse;
 import com.example.movilidadmdq.dto.DestinoPopularResponse;
+import com.example.movilidadmdq.dto.EleccionesPorOpcionResponse;
 import com.example.movilidadmdq.model.Viaje;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -47,4 +49,30 @@ public interface ViajeRepository extends JpaRepository<Viaje, Long>, JpaSpecific
             @Param("desde") LocalDateTime desde,
             @Param("hasta") LocalDateTime hasta,
             Pageable pageable);
+
+    /**
+     * Cuántas búsquedas hubo cada día desde una fecha (estadística de admin, RF33).
+     * <p>
+     * Corta la hora de cada viaje (cast a LocalDate) para agrupar el día entero. Los días sin
+     * búsquedas no aparecen: el service los completa con 0 para que el gráfico no salte días.
+     */
+    @Query("SELECT new com.example.movilidadmdq.dto.BusquedasPorDiaResponse(CAST(v.fechaHora AS LocalDate), COUNT(v)) " +
+           "FROM Viaje v " +
+           "WHERE v.fechaHora >= :desde " +
+           "GROUP BY CAST(v.fechaHora AS LocalDate) " +
+           "ORDER BY CAST(v.fechaHora AS LocalDate)")
+    List<BusquedasPorDiaResponse> contarBusquedasPorDia(@Param("desde") LocalDateTime desde);
+
+    /**
+     * Cuántas veces se eligió cada opción desde una fecha (estadística de admin, RF33).
+     * <p>
+     * Solo cuenta los viajes donde el usuario tocó una opción: los que quedaron en "solo consulta"
+     * no tienen tipo elegido. Las opciones que nadie eligió no aparecen y las completa el service.
+     */
+    @Query("SELECT new com.example.movilidadmdq.dto.EleccionesPorOpcionResponse(v.tipoElegido, COUNT(v)) " +
+           "FROM Viaje v " +
+           "WHERE v.fechaHora >= :desde " +
+           "AND v.tipoElegido IS NOT NULL " +
+           "GROUP BY v.tipoElegido")
+    List<EleccionesPorOpcionResponse> contarEleccionesPorOpcion(@Param("desde") LocalDateTime desde);
 }

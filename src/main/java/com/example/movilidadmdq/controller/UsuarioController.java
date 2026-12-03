@@ -2,6 +2,7 @@ package com.example.movilidadmdq.controller;
 
 import com.example.movilidadmdq.dto.ViajeFrecuenteResponse;
 import com.example.movilidadmdq.dto.ActualizarUsuarioRequest;
+import com.example.movilidadmdq.dto.AhorroResponse;
 import com.example.movilidadmdq.dto.AuthResponse;
 import com.example.movilidadmdq.dto.LoginRequest;
 import com.example.movilidadmdq.dto.RecuperarRequest;
@@ -166,6 +167,22 @@ public class UsuarioController
         return historialViajeService.obtenerViajeFrecuente(usuario, id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.noContent().build());
+    }
+
+    @Operation(summary = "Obtener el ahorro de un usuario según su ID", description = "Devuelve cuánto ahorró eligiendo opciones más baratas: el total y lo de cada uno de los últimos meses (RF32)")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Ahorro del usuario calculado con éxito"),
+            @ApiResponse(responseCode = "401", description = "No autenticado o token inválido"),
+            @ApiResponse(responseCode = "403", description = "No tenés permiso para ver los viajes de otro usuario")
+    })
+
+    @GetMapping("/{id}/ahorro")
+    public ResponseEntity<AhorroResponse> obtenerAhorro(
+            @PathVariable Long id,
+            @AuthenticationPrincipal Usuario usuario
+    )
+    {
+        return ResponseEntity.ok(historialViajeService.obtenerAhorro(usuario, id));
     }
 
     @Operation(summary = "Actualizar el perfil del usuario", description = "Se usa el ID del usuario para actualizar sus datos")

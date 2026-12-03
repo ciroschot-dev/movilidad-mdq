@@ -26,8 +26,20 @@ export const routes: Routes = [
   { path: 'historial', component: Historial, canActivate: [soloLogueados] },
   { path: 'favoritos', component: Favoritos, canActivate: [soloLogueados] },
   { path: 'perfil', component: Perfil, canActivate: [soloLogueados] },
+  // Se carga recién al entrar, como Estadísticas: también usa Chart.js (RF32)
+  {
+    path: 'ahorro',
+    loadComponent: () => import('./pages/ahorro/ahorro').then((m) => m.Ahorro),
+    canActivate: [soloLogueados],
+  },
   // Solo para el role ADMIN: a cualquier otro el guard lo manda a cotizar
   { path: 'admin', component: Admin, canActivate: [soloAdmin] },
+  // Se carga recién al entrar (loadComponent): trae Chart.js, que pesa y solo lo usa el admin
+  {
+    path: 'estadisticas',
+    loadComponent: () => import('./pages/estadisticas/estadisticas').then((m) => m.Estadisticas),
+    canActivate: [soloAdmin],
+  },
   // Cualquier URL que no existe vuelve a cotizar. Va última porque atrapa todo
   { path: '**', redirectTo: 'cotizar' },
 ];

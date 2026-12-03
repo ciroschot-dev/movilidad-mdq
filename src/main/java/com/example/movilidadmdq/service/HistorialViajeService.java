@@ -1,7 +1,12 @@
 package com.example.movilidadmdq.service;
 
+import com.example.movilidadmdq.dto.AhorroPorMesResponse;
+import com.example.movilidadmdq.dto.AhorroResponse;
+import com.example.movilidadmdq.dto.BusquedasPorDiaResponse;
 import com.example.movilidadmdq.dto.CalculoViajeRequest;
 import com.example.movilidadmdq.dto.DestinoPopularResponse;
+import com.example.movilidadmdq.dto.EleccionesPorOpcionResponse;
+import com.example.movilidadmdq.dto.EstadisticasResponse;
 import com.example.movilidadmdq.dto.ViajeFrecuenteResponse;
 import com.example.movilidadmdq.dto.ViajeHistorialResponse;
 import com.example.movilidadmdq.enums.TipoTransporte;
@@ -21,12 +26,18 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Persiste y consulta el registro de viajes: guarda cada viaje calculado en el
@@ -50,6 +61,37 @@ public class HistorialViajeService
                 desde != null ? desde : LocalDateTime.of(1970, 1, 1, 0, 0),
                 hasta != null ? hasta : LocalDateTime.of(2999, 12, 31, 23, 59),
                 PageRequest.of(0, 10));
+    }
+
+    /** Cuántos días muestran los gráficos de estadísticas: el último mes, contando hoy. */
+    public static final int DIAS_DE_ESTADISTICAS = 30;
+
+    /**
+     * Arma los datos de los gráficos del panel de estadísticas (RF33): búsquedas por día y
+     * cuántas veces se eligió cada opción, los dos de los últimos {@value #DIAS_DE_ESTADISTICAS} días.
+     */
+    public EstadisticasResponse obtenerEstadisticas()
+    {
+        LocalDate hoy = LocalDate.now();
+        LocalDate primerDia = hoy.minusDays(DIAS_DE_ESTADISTICAS - 1);
+        LocalDateTime desde = primerDia.atStartOfDay();
+
+        // La base solo devuelve los días con búsquedas; acá se completan los demás con 0,
+        // así el gráfico muestra el mes entero sin saltearse días
+        Map<LocalDate, Long> porDia = viajeRepository.contarBusquedasPorDia(desde).stream()
+                .collect(Collectors.toMap(BusquedasPorDiaResponse::dia, BusquedasPorDiaResponse::cantidad));
+        List<BusquedasPorDiaResponse> busquedasPorDia = primerDia.datesUntil(hoy.plusDays(1))
+                .map(dia -> new BusquedasPorDiaResponse(dia, porDia.getOrDefault(dia, 0L)))
+                .toList();
+
+        // Lo mismo con las opciones: siempre van las tres, en el orden del enum (Taxi, Uber, Didi)
+        Map<TipoTransporte, Long> porOpcion = viajeRepository.contarEleccionesPorOpcion(desde).stream()
+                .collect(Collectors.toMap(EleccionesPorOpcionResponse::tipo, EleccionesPorOpcionResponse::cantidad));
+        List<EleccionesPorOpcionResponse> eleccionesPorOpcion = Arrays.stream(TipoTransporte.values())
+                .map(tipo -> new EleccionesPorOpcionResponse(tipo, porOpcion.getOrDefault(tipo, 0L)))
+                .toList();
+
+        return new EstadisticasResponse(busquedasPorDia, eleccionesPorOpcion);
     }
 
     /**
@@ -156,6 +198,67 @@ public class HistorialViajeService
                     String[] partes = entry.getKey().split("\\|\\|", 2);
                     return new ViajeFrecuenteResponse(partes[0], partes[1], entry.getValue());
                 });
+    }
+
+    /** Cuántos meses muestra el gráfico de Mi ahorro: los últimos seis, contando el actual. */
+    public static final int MESES_DE_AHORRO = 6;
+
+    /**
+     * Calcula cuánto ahorró el usuario eligiendo opciones más baratas (RF32): el total desde
+     * siempre y lo de cada uno de los últimos {@value #MESES_DE_AHORRO} meses.
+     * <p>
+     * El ahorro de un viaje es la opción más cara de esa búsqueda menos la que eligió. Los viajes
+     * sin opción elegida ("solo consulta") no cuentan, porque no se sabe qué hubiera pagado.
+     */
+    public AhorroResponse obtenerAhorro(Usuario usuario, Long id)
+    {
+        verificarIdentidad(usuario, id);
+
+        // Se suma por mes todo el historial; los viajes que no tienen ahorro calculable quedan afuera
+        Map<YearMonth, BigDecimal> porMes = new HashMap<>();
+        long viajes = 0;
+        for (Viaje viaje : viajeRepository.findByUsuarioIdOrderByFechaHoraDesc(usuario.getId()))
+        {
+            Optional<BigDecimal> ahorro = calcularAhorro(viaje);
+            if (ahorro.isPresent())
+            {
+                porMes.merge(YearMonth.from(viaje.getFechaHora()), ahorro.get(), BigDecimal::add);
+                viajes++;
+            }
+        }
+
+        BigDecimal total = porMes.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        // Para el gráfico van siempre los últimos meses en orden, con 0 los que no tuvieron ahorro
+        YearMonth actual = YearMonth.now();
+        List<AhorroPorMesResponse> ultimosMeses = new ArrayList<>();
+        for (int atras = MESES_DE_AHORRO - 1; atras >= 0; atras--)
+        {
+            YearMonth mes = actual.minusMonths(atras);
+            ultimosMeses.add(new AhorroPorMesResponse(mes.toString(), porMes.getOrDefault(mes, BigDecimal.ZERO)));
+        }
+
+        return new AhorroResponse(total, viajes, ultimosMeses);
+    }
+
+    // La opción más cara de la búsqueda menos la elegida. Vacío si no eligió nada o falta el precio
+    // de lo que eligió (una app que no se pudo cotizar). Si eligió la más cara, el ahorro es 0
+    private Optional<BigDecimal> calcularAhorro(Viaje viaje)
+    {
+        if (viaje.getTipoElegido() == null) return Optional.empty();
+
+        BigDecimal elegido = switch (viaje.getTipoElegido())
+        {
+            case TAXI -> viaje.getPrecioTaxi();
+            case UBER -> viaje.getPrecioUber();
+            case DIDI -> viaje.getPrecioDidi();
+        };
+        if (elegido == null) return Optional.empty();
+
+        return Stream.of(viaje.getPrecioTaxi(), viaje.getPrecioUber(), viaje.getPrecioDidi())
+                .filter(Objects::nonNull)
+                .max(BigDecimal::compareTo)
+                .map(masCaro -> masCaro.subtract(elegido));
     }
 
     /**
