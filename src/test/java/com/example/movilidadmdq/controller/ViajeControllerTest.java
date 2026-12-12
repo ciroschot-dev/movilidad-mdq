@@ -1,6 +1,7 @@
 package com.example.movilidadmdq.controller;
 
 import com.example.movilidadmdq.dto.CalculoViajeRequest;
+import com.example.movilidadmdq.dto.EstadisticasResponse;
 import com.example.movilidadmdq.enums.Role;
 import com.example.movilidadmdq.enums.TipoTransporte;
 import com.example.movilidadmdq.model.Usuario;
@@ -25,6 +26,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -140,5 +142,38 @@ class ViajeControllerTest {
                 .andExpect(status().isBadRequest());
 
         log.info("FIN TEST: testRegistrarEleccionSinTipoDeberiaDar400 - PASÓ EXITOSAMENTE");
+    }
+
+    @Test
+    void testEstadisticasConUserDeberiaDar403() throws Exception {
+        log.info("INICIO TEST: testEstadisticasConUserDeberiaDar403 - Valida que un USER no pueda ver las estadísticas de uso (RF33).");
+
+        Usuario usuario = new Usuario();
+        usuario.setId(1L);
+        usuario.setUsername("testuser");
+        usuario.setRole(Role.USER);
+
+        mockMvc.perform(get("/viajes/admin/estadisticas").with(user(usuario)))
+                .andExpect(status().isForbidden());
+
+        log.info("FIN TEST: testEstadisticasConUserDeberiaDar403 - PASÓ EXITOSAMENTE");
+    }
+
+    @Test
+    void testEstadisticasConAdminDeberiaDar200() throws Exception {
+        log.info("INICIO TEST: testEstadisticasConAdminDeberiaDar200 - Valida que el admin reciba los datos de los gráficos (RF33).");
+
+        Usuario admin = new Usuario();
+        admin.setId(2L);
+        admin.setUsername("admin");
+        admin.setRole(Role.ADMIN);
+
+        when(historialViajeService.obtenerEstadisticas())
+                .thenReturn(new EstadisticasResponse(new ArrayList<>(), new ArrayList<>()));
+
+        mockMvc.perform(get("/viajes/admin/estadisticas").with(user(admin)))
+                .andExpect(status().isOk());
+
+        log.info("FIN TEST: testEstadisticasConAdminDeberiaDar200 - PASÓ EXITOSAMENTE");
     }
 }

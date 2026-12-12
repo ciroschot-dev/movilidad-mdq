@@ -1,7 +1,10 @@
 package com.example.movilidadmdq.service;
 
+import com.example.movilidadmdq.dto.BusquedasPorDiaResponse;
 import com.example.movilidadmdq.dto.CalculoViajeRequest;
 import com.example.movilidadmdq.dto.DestinoPopularResponse;
+import com.example.movilidadmdq.dto.EleccionesPorOpcionResponse;
+import com.example.movilidadmdq.dto.EstadisticasResponse;
 import com.example.movilidadmdq.dto.ViajeFrecuenteResponse;
 import com.example.movilidadmdq.dto.ViajeHistorialResponse;
 import com.example.movilidadmdq.enums.TipoTransporte;
@@ -21,8 +24,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -50,6 +55,37 @@ public class HistorialViajeService
                 desde != null ? desde : LocalDateTime.of(1970, 1, 1, 0, 0),
                 hasta != null ? hasta : LocalDateTime.of(2999, 12, 31, 23, 59),
                 PageRequest.of(0, 10));
+    }
+
+    /** Cuántos días muestran los gráficos de estadísticas: el último mes, contando hoy. */
+    public static final int DIAS_DE_ESTADISTICAS = 30;
+
+    /**
+     * Arma los datos de los gráficos del panel de estadísticas (RF33): búsquedas por día y
+     * cuántas veces se eligió cada opción, los dos de los últimos {@value #DIAS_DE_ESTADISTICAS} días.
+     */
+    public EstadisticasResponse obtenerEstadisticas()
+    {
+        LocalDate hoy = LocalDate.now();
+        LocalDate primerDia = hoy.minusDays(DIAS_DE_ESTADISTICAS - 1);
+        LocalDateTime desde = primerDia.atStartOfDay();
+
+        // La base solo devuelve los días con búsquedas; acá se completan los demás con 0,
+        // así el gráfico muestra el mes entero sin saltearse días
+        Map<LocalDate, Long> porDia = viajeRepository.contarBusquedasPorDia(desde).stream()
+                .collect(Collectors.toMap(BusquedasPorDiaResponse::dia, BusquedasPorDiaResponse::cantidad));
+        List<BusquedasPorDiaResponse> busquedasPorDia = primerDia.datesUntil(hoy.plusDays(1))
+                .map(dia -> new BusquedasPorDiaResponse(dia, porDia.getOrDefault(dia, 0L)))
+                .toList();
+
+        // Lo mismo con las opciones: siempre van las tres, en el orden del enum (Taxi, Uber, Didi)
+        Map<TipoTransporte, Long> porOpcion = viajeRepository.contarEleccionesPorOpcion(desde).stream()
+                .collect(Collectors.toMap(EleccionesPorOpcionResponse::tipo, EleccionesPorOpcionResponse::cantidad));
+        List<EleccionesPorOpcionResponse> eleccionesPorOpcion = Arrays.stream(TipoTransporte.values())
+                .map(tipo -> new EleccionesPorOpcionResponse(tipo, porOpcion.getOrDefault(tipo, 0L)))
+                .toList();
+
+        return new EstadisticasResponse(busquedasPorDia, eleccionesPorOpcion);
     }
 
     /**

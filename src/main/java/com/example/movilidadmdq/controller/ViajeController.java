@@ -5,6 +5,7 @@ import com.example.movilidadmdq.dto.CalculoViajeRequest;
 import com.example.movilidadmdq.dto.DestinoPopularResponse;
 import com.example.movilidadmdq.dto.DireccionFavoritaResponse;
 import com.example.movilidadmdq.dto.ElegirOpcionRequest;
+import com.example.movilidadmdq.dto.EstadisticasResponse;
 import com.example.movilidadmdq.dto.OpcionTransporteResponse;
 import com.example.movilidadmdq.dto.ViajeHistorialResponse;
 import com.example.movilidadmdq.model.Usuario;
@@ -77,6 +78,15 @@ public class ViajeController
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime hasta)
     {
         return ResponseEntity.ok(historialViajeService.obtenerDestinosPopulares(desde, hasta));
+    }
+
+    /** Datos de los gráficos de uso del último mes: búsquedas por día y opciones elegidas (solo admin, RF33). */
+    @Operation(summary = "Obtener estadísticas de uso (ADMIN)")
+    @GetMapping("/admin/estadisticas")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<EstadisticasResponse> getEstadisticas()
+    {
+        return ResponseEntity.ok(historialViajeService.obtenerEstadisticas());
     }
 
     /**

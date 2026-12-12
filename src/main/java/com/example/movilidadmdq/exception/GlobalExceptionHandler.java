@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -37,6 +38,18 @@ public class GlobalExceptionHandler
     public ResponseEntity<ApiError> manejarNoPermitido(OperacionNoPermitidaException ex, HttpServletRequest req)
     {
         return construir(HttpStatus.FORBIDDEN, ex.getMessage(), req, null);
+    }
+
+    /**
+     * Un USER entrando a una ruta de admin ({@code @PreAuthorize}) → 403 Forbidden.
+     * <p>
+     * Spring lo tira dentro del controller, así que sin este manejo lo atrapaba el genérico de
+     * abajo y respondía 500, como si fuera una falla del servidor.
+     */
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ApiError> manejarSinPermiso(AccessDeniedException ex, HttpServletRequest req)
+    {
+        return construir(HttpStatus.FORBIDDEN, "No tenés permiso para hacer esto", req, null);
     }
 
     /** Alta de un email o username ya existente → 409 Conflict. */

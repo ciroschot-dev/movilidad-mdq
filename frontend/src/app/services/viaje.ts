@@ -2,7 +2,13 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
 import { environment } from '../../environments/environment';
 import { DireccionFavorita } from '../models/lugar';
-import { CalculoViaje, DestinoPopular, FiltroDestinos, OpcionTransporte } from '../models/viaje';
+import {
+  CalculoViaje,
+  DestinoPopular,
+  Estadisticas,
+  FiltroDestinos,
+  OpcionTransporte,
+} from '../models/viaje';
 
 // Junta los pedidos al back que tienen que ver con viajes (/viajes)
 @Service()
@@ -54,5 +60,10 @@ export class ViajeService {
       params = params.set('hasta', `${filtro.hasta}T23:59:59`);
     }
     return this.http.get<DestinoPopular[]>(`${this.url}/admin/destinos-populares`, { params });
+  }
+
+  // Los datos de los gráficos de uso del último mes, solo para el admin (RF33)
+  estadisticas() {
+    return this.http.get<Estadisticas>(`${this.url}/admin/estadisticas`);
   }
 }
