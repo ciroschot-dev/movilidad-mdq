@@ -1,0 +1,31 @@
+<!-- Pantalla Mi ahorro (RF32): el total ahorrado y un gráfico por mes -->
+<section class="ahorro">
+  <h1 class="titulo">Mi ahorro</h1>
+
+  @if (cargando()) {
+    <p class="dato">Cargando…</p>
+  } @else if (error()) {
+    <p class="error">{{ error() }}</p>
+  } @else if (sinAhorro()) {
+    <p class="dato">
+      Todavía no hay ahorro. Cuando cotices un viaje y elijas una opción, acá vas a ver cuánto
+      ahorraste.
+    </p>
+  } @else if (datos(); as datos) {
+    <article class="tarjeta">
+      <p class="dato">Ahorraste en total</p>
+      <p class="total">{{ formatearPrecio(datos.total) }}</p>
+      <p class="ayuda">
+        En {{ datos.viajes }} {{ datos.viajes === 1 ? 'viaje' : 'viajes' }}, comparando lo que
+        elegiste con la opción más cara de cada búsqueda.
+      </p>
+    </article>
+
+    <!-- El canvas lo dibuja Chart.js desde el TS -->
+    <article class="tarjeta">
+      <h2 class="subtitulo">Por mes</h2>
+      <div class="grafico"><canvas #porMes></canvas></div>
+      <p class="ayuda">Últimos 6 meses.</p>
+    </article>
+  }
+</section>

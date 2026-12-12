@@ -12,6 +12,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 
@@ -63,6 +64,15 @@ public class Usuario implements UserDetails
      */
     @Enumerated(EnumType.STRING)
     private Role role;
+
+    // === Recuperar la contraseña (RF30) ===
+
+    // Código del enlace que llega por mail. Vacío cuando no hay un pedido abierto:
+    // se borra al usarlo, así el mismo enlace no sirve dos veces.
+    private String resetToken;
+
+    // Hasta cuándo sirve el enlace (30 minutos desde que se pidió).
+    private LocalDateTime resetVence;
 
     // === Relación con sus viajes ===
 

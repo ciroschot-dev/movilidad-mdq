@@ -31,7 +31,7 @@ export class Oauth2Redirect {
       next: (usuario) => {
         this.auth.guardarSesion({ ...usuario, token });
         // replaceUrl: la dirección con el token se reemplaza, así no queda en el historial del navegador
-        this.router.navigate(['/cotizar'], { replaceUrl: true });
+        this.router.navigateByUrl(this.auth.consumirVolverA(), { replaceUrl: true });
       },
       error: () => this.fallar(),
     });

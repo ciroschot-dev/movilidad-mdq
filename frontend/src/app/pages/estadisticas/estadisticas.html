@@ -1,0 +1,26 @@
+<!-- Pantalla Estadísticas (RF33): cómo se usa la app en el último mes, solo para el admin -->
+<section class="estadisticas">
+  <h1 class="titulo">Estadísticas</h1>
+  <p class="dato">Últimos 30 días.</p>
+
+  @if (cargando()) {
+    <p class="dato">Cargando…</p>
+  } @else if (error()) {
+    <p class="error">{{ error() }}</p>
+  } @else if (sinBusquedas()) {
+    <p class="dato">Todavía no hubo búsquedas en los últimos 30 días.</p>
+  } @else {
+    <!-- Cada gráfico en su tarjeta; el canvas lo dibuja Chart.js desde el TS -->
+    <article class="tarjeta">
+      <h2 class="subtitulo">Búsquedas por día</h2>
+      <div class="grafico"><canvas #porDia></canvas></div>
+    </article>
+
+    <article class="tarjeta">
+      <h2 class="subtitulo">Opción elegida</h2>
+      <div class="grafico"><canvas #porOpcion></canvas></div>
+      <!-- Las búsquedas donde no se tocó ninguna opción no tienen elección: se aclara para que no falten números -->
+      <p class="ayuda">Solo cuenta las búsquedas en las que se tocó una opción.</p>
+    </article>
+  }
+</section>

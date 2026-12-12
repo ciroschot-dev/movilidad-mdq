@@ -1,0 +1,44 @@
+/* Mismo ancho que Historial: los gráficos necesitan lugar para los 30 días */
+.estadisticas {
+  max-width: 800px;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+.titulo {
+  margin: 0;
+}
+
+.dato {
+  color: var(--color-texto-suave);
+}
+
+.error {
+  color: var(--color-error);
+}
+
+/* Cada gráfico en una tarjeta, como los viajes del historial */
+.tarjeta {
+  margin-bottom: 1rem;
+  padding: 1rem;
+  background-color: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: 8px;
+}
+
+.subtitulo {
+  margin: 0 0 0.75rem;
+  font-size: 1.125rem;
+}
+
+/* Chart.js toma el alto de esta caja (maintainAspectRatio: false); position relative es lo que pide para medirla */
+.grafico {
+  position: relative;
+  height: 260px;
+}
+
+.ayuda {
+  margin: 0.5rem 0 0;
+  font-size: 0.875rem;
+  color: var(--color-texto-suave);
+}

@@ -1,0 +1,34 @@
+<!-- Pantalla del enlace del mail: contraseña nueva dos veces (RF30) -->
+<section class="login">
+  <h1 class="titulo">Elegí una contraseña nueva</h1>
+
+  @if (!token) {
+    <p class="aviso">Al enlace le falta el código. Abrilo de nuevo desde el mail o pedí otro.</p>
+  } @else {
+    <form class="formulario" [formGroup]="form" (ngSubmit)="cambiar()">
+      <label class="campo">
+        Contraseña nueva
+        <input type="password" autocomplete="new-password" formControlName="password" />
+      </label>
+      @if (mostrarError('password')) {
+        <p class="error">La contraseña debe tener al menos 6 caracteres.</p>
+      }
+
+      <label class="campo">
+        Repetila
+        <input type="password" autocomplete="new-password" formControlName="repetir" />
+      </label>
+      @if (distintas()) {
+        <p class="error">Las contraseñas no coinciden.</p>
+      }
+
+      @if (error()) {
+        <p class="error">{{ error() }}</p>
+      }
+
+      <button class="boton" type="submit" [disabled]="form.invalid || distintas() || cargando()">CAMBIAR CONTRASEÑA</button>
+    </form>
+  }
+
+  <p class="pie"><a routerLink="/recuperar">Pedir otro enlace</a></p>
+</section>
